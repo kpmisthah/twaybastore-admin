@@ -424,6 +424,31 @@ function ManageStockModal({ record, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // Base (shop) list price for this product / variant
+  const baseVariant = record.variantId
+    ? record.product?.variants?.find(v => v._id === record.variantId)
+    : null;
+  const basePrice = Number(baseVariant?.price ?? record.product?.price ?? 0);
+
+  // Actual price charged per unit for this sale (defaults to shop price)
+  const [unitPrice, setUnitPrice] = useState(String(basePrice || ""));
+  // Wolt: whether they charged a higher price than the shop price
+  const [woltHigher, setWoltHigher] = useState(false);
+
+  // "Same as shop" (Wolt) always charges the shop price, ignoring the disabled input
+  const useShopPrice = channel === 'wolt' && !woltHigher;
+  const chargedPrice = useShopPrice ? basePrice : parseFloat(unitPrice);
+  const validPrice = !isNaN(chargedPrice) && chargedPrice >= 0;
+  const qtyNum = parseInt(qty) || 0;
+  const lineTotal = validPrice ? chargedPrice * qtyNum : 0;
+  const perUnitDiff = validPrice ? chargedPrice - basePrice : 0; // + = markup, - = discount
+  const discountTotal = perUnitDiff < 0 ? -perUnitDiff * qtyNum : 0;
+  const markupTotal = perUnitDiff > 0 ? perUnitDiff * qtyNum : 0;
+
+  // When switching to "same price", reset to shop price
+  const setSamePrice = () => { setWoltHigher(false); setUnitPrice(String(basePrice || "")); };
+  const setHigherPrice = () => { setWoltHigher(true); };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!qty || parseInt(qty) <= 0) {
@@ -448,8 +473,14 @@ function ManageStockModal({ record, onClose, onSuccess }) {
     } else if (action === "adjustment") {
       payload.fromLocation = fromLoc;
     } else if (action === "sale") {
+      if (!validPrice) {
+        setError("Please enter a valid price.");
+        setLoading(false);
+        return;
+      }
       payload.fromLocation = fromLoc;
       payload.channel = channel;
+      payload.price = chargedPrice;
     }
 
     try {
@@ -563,6 +594,58 @@ function ManageStockModal({ record, onClose, onSuccess }) {
                       </label>
                     </div>
                   </div>
+                  {/* Price charged — Wolt asks same-or-higher, shop allows discounts */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-sm font-bold text-gray-700">
+                        Price charged (per unit)
+                      </label>
+                      <span className="text-xs font-semibold text-gray-500">
+                        Shop price: €{basePrice.toFixed(2)}
+                      </span>
+                    </div>
+
+                    {channel === 'wolt' && (
+                      <div className="flex gap-2 mb-2">
+                        <button
+                          type="button" onClick={setSamePrice}
+                          className={`flex-1 py-2 px-3 rounded-lg text-sm font-bold border-2 transition ${!woltHigher ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}
+                        >
+                          Same as shop
+                        </button>
+                        <button
+                          type="button" onClick={setHigherPrice}
+                          className={`flex-1 py-2 px-3 rounded-lg text-sm font-bold border-2 transition ${woltHigher ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}
+                        >
+                          Higher price
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-bold">€</span>
+                      <input
+                        type="number" min="0" step="0.01"
+                        value={useShopPrice ? basePrice : unitPrice}
+                        onChange={e => setUnitPrice(e.target.value)}
+                        onWheel={(e) => e.target.blur()}
+                        onKeyDown={(e) => ['ArrowUp','ArrowDown'].includes(e.key) && e.preventDefault()}
+                        disabled={useShopPrice}
+                        placeholder={basePrice.toFixed(2)}
+                        className="w-full p-2.5 pl-8 bg-white border border-gray-300 rounded-lg font-mono font-bold focus:ring-2 focus:ring-indigo-600 outline-none disabled:bg-gray-100 disabled:text-gray-500"
+                      />
+                    </div>
+
+                    {/* Live discount / markup feedback */}
+                    {validPrice && qtyNum > 0 && (
+                      <div className="mt-2 text-xs font-semibold flex flex-wrap gap-x-4 gap-y-1">
+                        <span className="text-gray-600">Total revenue: <span className="text-gray-900 font-bold">€{lineTotal.toFixed(2)}</span></span>
+                        {discountTotal > 0 && <span className="text-red-600">Discount: −€{discountTotal.toFixed(2)}</span>}
+                        {markupTotal > 0 && <span className="text-emerald-600">Above shop price: +€{markupTotal.toFixed(2)}</span>}
+                      </div>
+                    )}
+                  </div>
+
                   <div>
                     <label className="block text-sm font-bold text-gray-700 mb-1">Take Stock From</label>
                     <select value={fromLoc} onChange={e => setFromLoc(e.target.value)} className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-600">
@@ -589,6 +672,8 @@ function ManageStockModal({ record, onClose, onSuccess }) {
                   <input 
                     type="number" min="1" 
                     value={qty} onChange={e => setQty(e.target.value)}
+                    onWheel={(e) => e.target.blur()}
+                    onKeyDown={(e) => ['ArrowUp','ArrowDown'].includes(e.key) && e.preventDefault()}
                     placeholder="Enter amount..."
                     className="w-full p-3 pl-4 bg-white border border-gray-300 rounded-lg font-mono font-bold text-lg focus:ring-2 focus:ring-indigo-600 outline-none" 
                   />

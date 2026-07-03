@@ -164,7 +164,7 @@ const AdminAddProduct = ({ onDone }) => {
             upstairs: parseInt(v.locations?.upstairs) || 0,
             store: parseInt(v.locations?.store) || 0,
             mosta_garage: parseInt(v.locations?.mosta_garage) || 0,
-              naxxar_garage: parseInt(v.locations?.naxxar_garage) || 0,
+            naxxar_garage: parseInt(v.locations?.naxxar_garage) || 0,
           },
           stock: (parseInt(v.locations?.downstairs) || 0) + (parseInt(v.locations?.upstairs) || 0) + (parseInt(v.locations?.store) || 0) + (parseInt(v.locations?.mosta_garage) || 0) + (parseInt(v.locations?.naxxar_garage) || 0)
         })),
@@ -210,6 +210,8 @@ const AdminAddProduct = ({ onDone }) => {
             type="number"
             value={form.realPrice}
             onChange={handleChange}
+            onWheel={(e) => e.target.blur()}
+            onKeyDown={(e) => ['ArrowUp','ArrowDown'].includes(e.key) && e.preventDefault()}
             placeholder="Original/Old Price (€) *"
             className="w-full border px-3 py-2"
             required
@@ -221,6 +223,8 @@ const AdminAddProduct = ({ onDone }) => {
             type="number"
             value={form.price}
             onChange={handleChange}
+            onWheel={(e) => e.target.blur()}
+            onKeyDown={(e) => ['ArrowUp','ArrowDown'].includes(e.key) && e.preventDefault()}
             placeholder="Current Price (€) *"
             className="w-full border px-3 py-2"
             required

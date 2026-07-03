@@ -423,6 +423,9 @@ function ManageStockModal({ record, onClose, onSuccess }) {
   const [channel, setChannel] = useState("shop");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  
+  const [showOtpModal, setShowOtpModal] = useState(false);
+  const [otpInput, setOtpInput] = useState("");
 
   // Base (shop) list price for this product / variant
   const baseVariant = record.variantId
@@ -455,6 +458,31 @@ function ManageStockModal({ record, onClose, onSuccess }) {
       setError("Please enter a valid quantity.");
       return;
     }
+
+    if (action === "sale" && !validPrice) {
+      setError("Please enter a valid price.");
+      return;
+    }
+
+    if (action === "sale" && !showOtpModal) {
+      setLoading(true);
+      setError("");
+      try {
+        await axios.post(`${BASE_URL}/admin/store-inventory/send-otp`);
+        setShowOtpModal(true);
+      } catch (err) {
+        setError(err.response?.data?.message || "Failed to send OTP");
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    if (action === "sale" && showOtpModal && !otpInput) {
+      setError("Please enter the OTP.");
+      return;
+    }
+
     setLoading(true);
     setError("");
 
@@ -473,14 +501,10 @@ function ManageStockModal({ record, onClose, onSuccess }) {
     } else if (action === "adjustment") {
       payload.fromLocation = fromLoc;
     } else if (action === "sale") {
-      if (!validPrice) {
-        setError("Please enter a valid price.");
-        setLoading(false);
-        return;
-      }
       payload.fromLocation = fromLoc;
       payload.channel = channel;
       payload.price = chargedPrice;
+      payload.otp = otpInput;
     }
 
     try {
@@ -535,7 +559,7 @@ function ManageStockModal({ record, onClose, onSuccess }) {
                   <button
                     key={a.id}
                     type="button"
-                    onClick={() => setAction(a.id)}
+                    onClick={() => { setAction(a.id); setShowOtpModal(false); setOtpInput(""); setError(""); }}
                     className={`flex flex-col items-start p-3 border-2 rounded-xl text-left transition ${action === a.id ? 'border-indigo-600 bg-indigo-50 shadow-sm' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}
                   >
                     <div className={`flex items-center gap-2 font-bold ${action === a.id ? 'text-indigo-700' : 'text-gray-700'}`}>
@@ -681,6 +705,21 @@ function ManageStockModal({ record, onClose, onSuccess }) {
               </div>
 
             </div>
+
+            {action === "sale" && showOtpModal && (
+              <div className="bg-amber-50 p-4 rounded-xl border border-amber-200 mt-4">
+                <label className="block text-sm font-bold text-amber-900 mb-1">Enter OTP</label>
+                <p className="text-xs text-amber-700 mb-3">An OTP has been sent to the admin email. Please enter it below to confirm this sale.</p>
+                <input 
+                  type="text" 
+                  value={otpInput} 
+                  onChange={e => setOtpInput(e.target.value)}
+                  placeholder="6-digit OTP"
+                  className="w-full p-3 bg-white border border-amber-300 rounded-lg font-mono font-bold text-lg focus:ring-2 focus:ring-amber-600 outline-none" 
+                  maxLength={6}
+                />
+              </div>
+            )}
 
             {error && <div className="text-red-600 bg-red-50 p-3 rounded-lg text-sm font-bold border border-red-200">{error}</div>}
 

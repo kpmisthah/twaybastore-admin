@@ -271,6 +271,8 @@ const AdminEditProduct = ({ id, onDone }) => {
             type="number"
             value={form.realPrice}
             onChange={handleChange}
+            onWheel={(e) => e.target.blur()}
+            onKeyDown={(e) => ['ArrowUp','ArrowDown'].includes(e.key) && e.preventDefault()}
             placeholder="Original/Old Price (€) *"
             className="w-full border px-3 py-2"
             required
@@ -283,6 +285,8 @@ const AdminEditProduct = ({ id, onDone }) => {
             type="number"
             value={form.price}
             onChange={handleChange}
+            onWheel={(e) => e.target.blur()}
+            onKeyDown={(e) => ['ArrowUp','ArrowDown'].includes(e.key) && e.preventDefault()}
             placeholder="Current Price (€) *"
             className="w-full border px-3 py-2"
             required
@@ -370,6 +374,8 @@ const AdminEditProduct = ({ id, onDone }) => {
                 min={0}
                 value={form.locations?.downstairs || ""}
                 onChange={handleChange}
+                onWheel={(e) => e.target.blur()}
+                onKeyDown={(e) => ['ArrowUp','ArrowDown'].includes(e.key) && e.preventDefault()}
                 placeholder="Downstairs"
                 className="border px-2 py-1 w-full"
                 disabled={updating}
@@ -380,6 +386,8 @@ const AdminEditProduct = ({ id, onDone }) => {
                 min={0}
                 value={form.locations?.upstairs || ""}
                 onChange={handleChange}
+                onWheel={(e) => e.target.blur()}
+                onKeyDown={(e) => ['ArrowUp','ArrowDown'].includes(e.key) && e.preventDefault()}
                 placeholder="Upstairs"
                 className="border px-2 py-1 w-full"
                 disabled={updating}
@@ -390,6 +398,8 @@ const AdminEditProduct = ({ id, onDone }) => {
                 min={0}
                 value={form.locations?.store || ""}
                 onChange={handleChange}
+                onWheel={(e) => e.target.blur()}
+                onKeyDown={(e) => ['ArrowUp','ArrowDown'].includes(e.key) && e.preventDefault()}
                 placeholder="Store"
                 className="border px-2 py-1 w-full"
                 disabled={updating}
@@ -400,6 +410,8 @@ const AdminEditProduct = ({ id, onDone }) => {
                 min={0}
                 value={form.locations?.mosta_garage || ""}
                 onChange={handleChange}
+                onWheel={(e) => e.target.blur()}
+                onKeyDown={(e) => ['ArrowUp','ArrowDown'].includes(e.key) && e.preventDefault()}
                 placeholder="Mosta Garage"
                 className="border px-2 py-1 w-full"
                 disabled={updating}
@@ -410,6 +422,8 @@ const AdminEditProduct = ({ id, onDone }) => {
                 min={0}
                 value={form.locations?.naxxar_garage || ""}
                 onChange={handleChange}
+                onWheel={(e) => e.target.blur()}
+                onKeyDown={(e) => ['ArrowUp','ArrowDown'].includes(e.key) && e.preventDefault()}
                 placeholder="Naxxar Garage"
                 className="border px-2 py-1 w-full"
                 disabled={updating}

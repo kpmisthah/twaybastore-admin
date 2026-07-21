@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { FiX } from 'react-icons/fi';
 
 const Modal = ({
     isOpen,
@@ -26,19 +26,19 @@ const Modal = ({
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
             <div
-                className={`relative bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full ${maxWidth} overflow-hidden transform animate-in zoom-in-95 duration-200`}
+                className={`relative bg-white rounded-2xl shadow-2xl w-full ${maxWidth} overflow-hidden transform animate-in zoom-in-95 duration-200`}
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800">
-                    <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                    <h3 className="text-xl font-bold text-gray-900">
                         {title}
                     </h3>
                     <button
                         onClick={onClose}
-                        className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors rounded-full hover:bg-gray-100 dark:hover:bg-gray-800"
+                        className="p-2 text-gray-400 hover:text-gray-600 transition-colors rounded-full hover:bg-gray-100"
                     >
-                        <X size={20} />
+                        <FiX size={20} />
                     </button>
                 </div>
 
@@ -49,7 +49,7 @@ const Modal = ({
 
                 {/* Footer */}
                 {footer && (
-                    <div className="px-6 py-4 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-3">
+                    <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
                         {footer}
                     </div>
                 )}

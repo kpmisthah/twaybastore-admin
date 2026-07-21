@@ -119,7 +119,15 @@ const DashboardHome = () => {
       // Default fallback
       data = stats.allOrders;
     }
-    setHistoryModal({ isOpen: true, title: label, type: filterType, data });
+    
+    // Sort in descending order based on createdAt date (newest first)
+    const sortedData = [...data].sort((a, b) => {
+      const dateA = new Date(a.createdAt || 0);
+      const dateB = new Date(b.createdAt || 0);
+      return dateB - dateA;
+    });
+
+    setHistoryModal({ isOpen: true, title: label, type: filterType, data: sortedData });
   };
 
   useEffect(() => {

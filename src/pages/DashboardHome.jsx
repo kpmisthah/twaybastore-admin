@@ -27,6 +27,7 @@ import {
 } from "react-icons/fi";
 
 import BASE_URL from "../api/configadmin.js";
+import Modal from "../components/Modal";
 
 const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899"];
 
@@ -44,8 +45,82 @@ const DashboardHome = () => {
     totalWebsiteRevenue: 0,
     totalShopRevenue: 0,
     totalWoltRevenue: 0,
+    allOrders: [],
+    allUsers: [],
   });
   const [loading, setLoading] = useState(true);
+  const [historyModal, setHistoryModal] = useState({ isOpen: false, title: "", type: "", data: [] });
+
+  const getMaltaDate = (dateObj = new Date()) => {
+    const formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Malta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+    const parts = formatter.formatToParts(dateObj);
+    const p = {};
+    parts.forEach((part) => (p[part.type] = part.value));
+    
+    let year = parseInt(p.year);
+    let month = parseInt(p.month);
+    let day = parseInt(p.day);
+    let hour = parseInt(p.hour);
+
+    // If hour >= 19 (7 PM), it counts for TOMORROW.
+    if (hour >= 19) {
+      const tempDate = new Date(Date.UTC(year, month - 1, day));
+      tempDate.setUTCDate(tempDate.getUTCDate() + 1);
+      year = tempDate.getUTCFullYear();
+      month = tempDate.getUTCMonth() + 1;
+      day = tempDate.getUTCDate();
+    }
+
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${year}-${pad(month)}-${pad(day)}`;
+  };
+
+  const openHistoryModal = (kpi) => {
+    const { label, filterType } = kpi;
+    let data = [];
+    if (filterType === "Users") {
+      data = stats.allUsers;
+    } else if (filterType === "All") {
+      data = stats.allOrders;
+    } else if (filterType === "Website") {
+      data = stats.allOrders.filter(o => !o.channel || o.channel.toLowerCase() === "website");
+    } else if (filterType === "Shop") {
+      data = stats.allOrders.filter(o => o.channel?.toLowerCase() === "shop");
+    } else if (filterType === "Wolt") {
+      data = stats.allOrders.filter(o => o.channel?.toLowerCase() === "wolt");
+    } else if (filterType && filterType.startsWith("Today_")) {
+      const todayStr = getMaltaDate();
+      const todayOrders = stats.allOrders.filter(o => {
+        if (!o.createdAt) return false;
+        // In the backend, daily revenue might be grouped by the date the order was created
+        // We use the same Malta date logic on the order's createdAt to check if it matches todayStr
+        const orderDateStr = getMaltaDate(new Date(o.createdAt));
+        return orderDateStr === todayStr;
+      });
+      if (filterType === "Today_All") {
+        data = todayOrders;
+      } else if (filterType === "Today_Website") {
+        data = todayOrders.filter(o => !o.channel || o.channel.toLowerCase() === "website");
+      } else if (filterType === "Today_Shop") {
+        data = todayOrders.filter(o => o.channel?.toLowerCase() === "shop");
+      } else if (filterType === "Today_Wolt") {
+        data = todayOrders.filter(o => o.channel?.toLowerCase() === "wolt");
+      }
+    } else {
+      // Default fallback
+      data = stats.allOrders;
+    }
+    setHistoryModal({ isOpen: true, title: label, type: filterType, data });
+  };
 
   useEffect(() => {
     async function fetchDashboardData() {
@@ -132,41 +207,6 @@ const DashboardHome = () => {
         }));
 
         // Get Today's Revenue (using Malta timezone string YYYY-MM-DD)
-        const getMaltaDate = () => {
-          const now = new Date();
-          const formatter = new Intl.DateTimeFormat("en-GB", {
-            timeZone: "Europe/Malta",
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-            hour12: false,
-          });
-          const parts = formatter.formatToParts(now);
-          const p = {};
-          parts.forEach((part) => (p[part.type] = part.value));
-          
-          let year = parseInt(p.year);
-          let month = parseInt(p.month);
-          let day = parseInt(p.day);
-          let hour = parseInt(p.hour);
-
-          // If before 7 AM (which means after 7 PM previous night in business logic?), wait no, the 7PM rule is:
-          // If hour >= 19 (7 PM), it counts for TOMORROW.
-          if (hour >= 19) {
-            const tempDate = new Date(Date.UTC(year, month - 1, day));
-            tempDate.setUTCDate(tempDate.getUTCDate() + 1);
-            year = tempDate.getUTCFullYear();
-            month = tempDate.getUTCMonth() + 1;
-            day = tempDate.getUTCDate();
-          }
-
-          const pad = (n) => String(n).padStart(2, "0");
-          return `${year}-${pad(month)}-${pad(day)}`;
-        };
-
         const todayDateStr = getMaltaDate();
         let todayRevenue = { total: 0, website: 0, shop: 0, wolt: 0 };
         
@@ -193,6 +233,8 @@ const DashboardHome = () => {
           totalWebsiteRevenue,
           totalShopRevenue,
           totalWoltRevenue,
+          allOrders: orders,
+          allUsers: users,
         });
       } catch (e) {
         console.error("Dashboard data fetch error:", e);
@@ -210,6 +252,7 @@ const DashboardHome = () => {
       icon: <FiDollarSign className="w-6 h-6" />,
       color: "bg-blue-500",
       trend: "+12.5%",
+      filterType: "All"
     },
     {
       label: "Total Orders",
@@ -217,6 +260,7 @@ const DashboardHome = () => {
       icon: <FiShoppingBag className="w-6 h-6" />,
       color: "bg-emerald-500",
       trend: "+5.2%",
+      filterType: "All"
     },
     {
       label: "Total Users",
@@ -224,6 +268,7 @@ const DashboardHome = () => {
       icon: <FiUsers className="w-6 h-6" />,
       color: "bg-orange-500",
       trend: "+8.1%",
+      filterType: "Users"
     },
     {
       label: "Avg Order Value",
@@ -231,6 +276,7 @@ const DashboardHome = () => {
       icon: <FiTrendingUp className="w-6 h-6" />,
       color: "bg-purple-500",
       trend: "Stable",
+      filterType: "All"
     },
     {
       label: "Total Website Revenue",
@@ -238,6 +284,7 @@ const DashboardHome = () => {
       icon: <FiGlobe className="w-6 h-6" />,
       color: "bg-indigo-500",
       trend: "Online",
+      filterType: "Website"
     },
     {
       label: "Total Shop Revenue",
@@ -245,6 +292,7 @@ const DashboardHome = () => {
       icon: <FiHome className="w-6 h-6" />,
       color: "bg-amber-500",
       trend: "Physical",
+      filterType: "Shop"
     },
     {
       label: "Total Wolt Revenue",
@@ -252,6 +300,7 @@ const DashboardHome = () => {
       icon: <FiTruck className="w-6 h-6" />,
       color: "bg-cyan-500",
       trend: "Delivery",
+      filterType: "Wolt"
     },
   ];
 
@@ -262,6 +311,7 @@ const DashboardHome = () => {
       icon: <FiDollarSign className="w-6 h-6" />,
       color: "bg-blue-600",
       trend: "All Channels",
+      filterType: "Today_All"
     },
     {
       label: "Today's Website",
@@ -269,6 +319,7 @@ const DashboardHome = () => {
       icon: <FiGlobe className="w-6 h-6" />,
       color: "bg-indigo-500",
       trend: "Online",
+      filterType: "Today_Website"
     },
     {
       label: "Today's Shop",
@@ -276,6 +327,7 @@ const DashboardHome = () => {
       icon: <FiHome className="w-6 h-6" />,
       color: "bg-amber-500",
       trend: "Physical",
+      filterType: "Today_Shop"
     },
     {
       label: "Today's Wolt",
@@ -283,6 +335,7 @@ const DashboardHome = () => {
       icon: <FiTruck className="w-6 h-6" />,
       color: "bg-sky-500",
       trend: "Delivery",
+      filterType: "Today_Wolt"
     },
   ];
 
@@ -309,7 +362,8 @@ const DashboardHome = () => {
         {kpis.map((kpi, i) => (
           <div
             key={i}
-            className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group"
+            onClick={() => openHistoryModal(kpi)}
+            className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group cursor-pointer"
           >
             <div className="flex items-center justify-between mb-4">
               <div className={`${kpi.color} p-3 rounded-xl text-white shadow-lg shadow-${kpi.color.split('-')[1]}-200`}>
@@ -433,14 +487,20 @@ const DashboardHome = () => {
               <h3 className="text-xl font-bold text-gray-900">Today's Revenue Flow</h3>
               <p className="text-sm text-gray-500 mt-1">Live breakdown of today's sales across all channels.</p>
             </div>
-            <div className="mt-4 md:mt-0 text-left md:text-right bg-blue-50/50 p-4 rounded-xl border border-blue-100/50">
+            <div 
+              onClick={() => openHistoryModal(multiChannelKpis[0])}
+              className="mt-4 md:mt-0 text-left md:text-right bg-blue-50/50 p-4 rounded-xl border border-blue-100/50 cursor-pointer hover:bg-blue-100/50 transition-colors"
+            >
               <p className="text-sm font-medium text-blue-600 uppercase tracking-wider mb-1">Total Today</p>
               <h3 className="text-3xl font-extrabold text-blue-900">€{stats.todayRevenue.total.toLocaleString()}</h3>
             </div>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-indigo-50/50 rounded-xl p-5 flex items-center border border-indigo-100/50 hover:bg-indigo-50 transition-colors">
+            <div 
+              onClick={() => openHistoryModal(multiChannelKpis[1])}
+              className="bg-indigo-50/50 rounded-xl p-5 flex items-center border border-indigo-100/50 hover:bg-indigo-50 transition-colors cursor-pointer"
+            >
               <div className="p-4 bg-indigo-500 rounded-xl text-white mr-5 shadow-sm shadow-indigo-200">
                 <FiGlobe className="w-6 h-6" />
               </div>
@@ -450,7 +510,10 @@ const DashboardHome = () => {
               </div>
             </div>
 
-            <div className="bg-amber-50/50 rounded-xl p-5 flex items-center border border-amber-100/50 hover:bg-amber-50 transition-colors">
+            <div 
+              onClick={() => openHistoryModal(multiChannelKpis[2])}
+              className="bg-amber-50/50 rounded-xl p-5 flex items-center border border-amber-100/50 hover:bg-amber-50 transition-colors cursor-pointer"
+            >
               <div className="p-4 bg-amber-500 rounded-xl text-white mr-5 shadow-sm shadow-amber-200">
                 <FiHome className="w-6 h-6" />
               </div>
@@ -460,7 +523,10 @@ const DashboardHome = () => {
               </div>
             </div>
 
-            <div className="bg-cyan-50/50 rounded-xl p-5 flex items-center border border-cyan-100/50 hover:bg-cyan-50 transition-colors">
+            <div 
+              onClick={() => openHistoryModal(multiChannelKpis[3])}
+              className="bg-cyan-50/50 rounded-xl p-5 flex items-center border border-cyan-100/50 hover:bg-cyan-50 transition-colors cursor-pointer"
+            >
               <div className="p-4 bg-cyan-500 rounded-xl text-white mr-5 shadow-sm shadow-cyan-200">
                 <FiTruck className="w-6 h-6" />
               </div>
@@ -568,6 +634,109 @@ const DashboardHome = () => {
           </table>
         </div>
       </div>
+
+      {/* History Modal */}
+      <Modal
+        isOpen={historyModal.isOpen}
+        onClose={() => setHistoryModal({ ...historyModal, isOpen: false })}
+        title={
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+              <FiActivity className="w-5 h-5" />
+            </div>
+            <span className="font-extrabold text-gray-900 tracking-tight">{historyModal.title} History</span>
+          </div>
+        }
+        maxWidth="max-w-5xl"
+      >
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden mb-2">
+          <div className="overflow-x-auto max-h-[65vh] custom-scrollbar">
+            {historyModal.data.length > 0 ? (
+              <table className="w-full text-sm text-left">
+                <thead className="bg-gray-50/95 backdrop-blur-sm text-gray-500 uppercase text-xs sticky top-0 z-10 shadow-sm">
+                  <tr>
+                    {historyModal.type === "Users" ? (
+                      <>
+                        <th className="px-6 py-4 font-bold tracking-wider">User ID</th>
+                        <th className="px-6 py-4 font-bold tracking-wider">Name</th>
+                        <th className="px-6 py-4 font-bold tracking-wider">Email</th>
+                        <th className="px-6 py-4 font-bold tracking-wider">Role</th>
+                        <th className="px-6 py-4 font-bold tracking-wider">Joined</th>
+                      </>
+                    ) : (
+                      <>
+                        <th className="px-6 py-4 font-bold tracking-wider">Order ID</th>
+                        <th className="px-6 py-4 font-bold tracking-wider">Customer</th>
+                        <th className="px-6 py-4 font-bold tracking-wider">Channel</th>
+                        <th className="px-6 py-4 font-bold tracking-wider">Total</th>
+                        <th className="px-6 py-4 font-bold tracking-wider">Status</th>
+                        <th className="px-6 py-4 font-bold tracking-wider">Date</th>
+                      </>
+                    )}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {historyModal.data.map((item) => (
+                    <tr key={item._id} className="hover:bg-blue-50/30 transition-colors group">
+                      {historyModal.type === "Users" ? (
+                        <>
+                          <td className="px-6 py-4 font-semibold text-gray-500 group-hover:text-blue-600 transition-colors">#{item._id?.slice(-6)}</td>
+                          <td className="px-6 py-4 font-medium text-gray-900">{item.name || "N/A"}</td>
+                          <td className="px-6 py-4 text-gray-600">{item.email}</td>
+                          <td className="px-6 py-4">
+                            <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${item.isAdmin ? 'bg-purple-100 text-purple-700 border border-purple-200' : 'bg-gray-100 text-gray-700 border border-gray-200'}`}>
+                              {item.isAdmin ? "Admin" : "User"}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-gray-500 text-xs font-medium">
+                            {item.createdAt ? new Date(item.createdAt).toLocaleDateString("en-US", { year: 'numeric', month: 'short', day: 'numeric' }) : "N/A"}
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td className="px-6 py-4 font-semibold text-blue-600 group-hover:text-blue-700 transition-colors">#{item._id?.slice(-6)}</td>
+                          <td className="px-6 py-4 font-medium text-gray-900">{item.shipping?.name || "Guest"}</td>
+                          <td className="px-6 py-4">
+                            <span className="flex items-center gap-1.5 text-gray-600 font-medium capitalize">
+                              {item.channel === 'shop' ? <FiHome className="w-4 h-4 text-amber-500" /> : 
+                               item.channel === 'wolt' ? <FiTruck className="w-4 h-4 text-cyan-500" /> : 
+                               <FiGlobe className="w-4 h-4 text-indigo-500" />}
+                              {item.channel || "Website"}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 font-extrabold text-gray-900">
+                            €{(Number(item.total) || 0).toFixed(2)}
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                              item.status === 'Delivered' ? 'bg-green-50 text-green-700 border-green-200' :
+                              item.status === 'Cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
+                              'bg-blue-50 text-blue-700 border-blue-200'
+                            }`}>
+                              {item.status || "Pending"}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-gray-500 text-xs font-medium">
+                            {item.createdAt ? new Date(item.createdAt).toLocaleDateString("en-US", { year: 'numeric', month: 'short', day: 'numeric' }) : "N/A"}
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <div className="py-16 flex flex-col items-center justify-center text-center">
+                <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4">
+                  <FiActivity className="w-8 h-8 text-gray-300" />
+                </div>
+                <h4 className="text-gray-900 font-bold mb-1">No Data Available</h4>
+                <p className="text-gray-500 text-sm">We couldn't find any historical records for this category.</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

@@ -689,7 +689,7 @@ const DashboardHome = () => {
                       {historyModal.type === "Users" ? (
                         <>
                           <td className="px-6 py-4 font-semibold text-gray-500 group-hover:text-blue-600 transition-colors">#{item._id?.slice(-6)}</td>
-                          <td className="px-6 py-4 font-medium text-gray-900">{item.name || "N/A"}</td>
+                          <td className="px-6 py-4 font-medium text-gray-900">{item.fullName || item.name || "N/A"}</td>
                           <td className="px-6 py-4 text-gray-600">{item.email}</td>
                           <td className="px-6 py-4">
                             <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${item.isAdmin ? 'bg-purple-100 text-purple-700 border border-purple-200' : 'bg-gray-100 text-gray-700 border border-gray-200'}`}>

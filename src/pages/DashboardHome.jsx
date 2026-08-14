@@ -65,7 +65,7 @@ const DashboardHome = () => {
     const parts = formatter.formatToParts(dateObj);
     const p = {};
     parts.forEach((part) => (p[part.type] = part.value));
-    
+
     let year = parseInt(p.year);
     let month = parseInt(p.month);
     let day = parseInt(p.day);
@@ -119,7 +119,7 @@ const DashboardHome = () => {
       // Default fallback
       data = stats.allOrders;
     }
-    
+
     // Sort in descending order based on createdAt date (newest first)
     const sortedData = [...data].sort((a, b) => {
       const dateA = new Date(a.createdAt || 0);
@@ -162,7 +162,7 @@ const DashboardHome = () => {
           else totalWebsiteRevenue += amount;
           return sum + amount;
         }, 0);
-        
+
         const avgValue = orders.length > 0 ? revenue / orders.length : 0;
 
         // Process Category Data
@@ -205,7 +205,7 @@ const DashboardHome = () => {
         // Process Revenue Data
         const revData = Array.isArray(revenueRes.data) ? revenueRes.data : [];
         const sortedRevData = [...revData].reverse(); // oldest first for charts
-        
+
         const chartData = sortedRevData.map(r => ({
           date: r.date,
           Website: r.channels.website || 0,
@@ -217,7 +217,7 @@ const DashboardHome = () => {
         // Get Today's Revenue (using Malta timezone string YYYY-MM-DD)
         const todayDateStr = getMaltaDate();
         let todayRevenue = { total: 0, website: 0, shop: 0, wolt: 0 };
-        
+
         const todayRecord = revData.find(r => r.date === todayDateStr);
         if (todayRecord) {
           todayRevenue = {
@@ -495,7 +495,7 @@ const DashboardHome = () => {
               <h3 className="text-xl font-bold text-gray-900">Today's Revenue Flow</h3>
               <p className="text-sm text-gray-500 mt-1">Live breakdown of today's sales across all channels.</p>
             </div>
-            <div 
+            <div
               onClick={() => openHistoryModal(multiChannelKpis[0])}
               className="mt-4 md:mt-0 text-left md:text-right bg-blue-50/50 p-4 rounded-xl border border-blue-100/50 cursor-pointer hover:bg-blue-100/50 transition-colors"
             >
@@ -503,9 +503,9 @@ const DashboardHome = () => {
               <h3 className="text-3xl font-extrabold text-blue-900">€{stats.todayRevenue.total.toLocaleString()}</h3>
             </div>
           </div>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div 
+            <div
               onClick={() => openHistoryModal(multiChannelKpis[1])}
               className="bg-indigo-50/50 rounded-xl p-5 flex items-center border border-indigo-100/50 hover:bg-indigo-50 transition-colors cursor-pointer"
             >
@@ -518,7 +518,7 @@ const DashboardHome = () => {
               </div>
             </div>
 
-            <div 
+            <div
               onClick={() => openHistoryModal(multiChannelKpis[2])}
               className="bg-amber-50/50 rounded-xl p-5 flex items-center border border-amber-100/50 hover:bg-amber-50 transition-colors cursor-pointer"
             >
@@ -531,7 +531,7 @@ const DashboardHome = () => {
               </div>
             </div>
 
-            <div 
+            <div
               onClick={() => openHistoryModal(multiChannelKpis[3])}
               className="bg-cyan-50/50 rounded-xl p-5 flex items-center border border-cyan-100/50 hover:bg-cyan-50 transition-colors cursor-pointer"
             >
@@ -706,9 +706,9 @@ const DashboardHome = () => {
                           <td className="px-6 py-4 font-medium text-gray-900">{item.shipping?.name || "Guest"}</td>
                           <td className="px-6 py-4">
                             <span className="flex items-center gap-1.5 text-gray-600 font-medium capitalize">
-                              {item.channel === 'shop' ? <FiHome className="w-4 h-4 text-amber-500" /> : 
-                               item.channel === 'wolt' ? <FiTruck className="w-4 h-4 text-cyan-500" /> : 
-                               <FiGlobe className="w-4 h-4 text-indigo-500" />}
+                              {item.channel === 'shop' ? <FiHome className="w-4 h-4 text-amber-500" /> :
+                                item.channel === 'wolt' ? <FiTruck className="w-4 h-4 text-cyan-500" /> :
+                                  <FiGlobe className="w-4 h-4 text-indigo-500" />}
                               {item.channel || "Website"}
                             </span>
                           </td>
@@ -716,11 +716,10 @@ const DashboardHome = () => {
                             €{(Number(item.total) || 0).toFixed(2)}
                           </td>
                           <td className="px-6 py-4">
-                            <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
-                              item.status === 'Delivered' ? 'bg-green-50 text-green-700 border-green-200' :
-                              item.status === 'Cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
-                              'bg-blue-50 text-blue-700 border-blue-200'
-                            }`}>
+                            <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${item.status === 'Delivered' ? 'bg-green-50 text-green-700 border-green-200' :
+                                item.status === 'Cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
+                                  'bg-blue-50 text-blue-700 border-blue-200'
+                              }`}>
                               {item.status || "Pending"}
                             </span>
                           </td>

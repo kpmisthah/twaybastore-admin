@@ -222,6 +222,9 @@ const AdminOrders = () => {
                       <div className="mt-1">
                         <span className="font-semibold">Address:</span> {[order.user.street, order.user.area, order.user.city, order.user.zipCode].filter(Boolean).join(", ") || <span className="text-gray-400">Not Provided</span>}
                       </div>
+                      <div className="mt-1">
+                        <span className="font-semibold">Delivery Method:</span> {order.deliveryMethod === "Pickup" ? <span className="text-purple-700 font-bold bg-purple-100 px-2 py-0.5 rounded border border-purple-300">Pickup from Shop</span> : `${order.deliveryMethod || "Shipping"} (${order.deliveryRegion || "Malta"})`}
+                      </div>
                     </>
                   ) : (
                     <>
@@ -236,6 +239,9 @@ const AdminOrders = () => {
                       </div>
                       <div className="mt-1">
                         <span className="font-semibold">Address:</span> {[order.shipping?.address, order.shipping?.city, order.shipping?.state, order.shipping?.zip, order.shipping?.country].filter(Boolean).join(", ")}
+                      </div>
+                      <div className="mt-1">
+                        <span className="font-semibold">Delivery Method:</span> {order.deliveryMethod === "Pickup" ? <span className="text-purple-700 font-bold bg-purple-100 px-2 py-0.5 rounded border border-purple-300">Pickup from Shop</span> : `${order.deliveryMethod || "Shipping"} (${order.deliveryRegion || "Malta"})`}
                       </div>
                     </>
                   )}
@@ -275,7 +281,7 @@ const AdminOrders = () => {
               <div className="mt-2 text-xs">
                 {order.paymentMethod === "COD" ? (
                   <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 border border-blue-300 rounded">
-                    Cash on Delivery (Ref: {order.codReference || "N/A"})
+                    Cash on Delivery
                   </span>
                 ) : order.paymentMethod === "PICKUP" ? (
                   <span className="inline-block px-2 py-1 bg-purple-100 text-purple-700 border border-purple-300 rounded">

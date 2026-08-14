@@ -54,6 +54,7 @@ const AdminEditProduct = ({ id, onDone }) => {
     countryOfOrigin: "",
     sku: "",
     productCode: "",
+    woltId: "",
     description: "",
     images: [],
     variants: [],
@@ -77,6 +78,7 @@ const AdminEditProduct = ({ id, onDone }) => {
           realPrice: res.data.realPrice?.toString() || "",
           price: res.data.price?.toString() || "",
           discount: res.data.discount?.toString() || "",
+          woltId: res.data.woltId || "",
           blackFridayOffer: res.data.blackFridayOffer || false, // 🖤 Added
           images: Array.isArray(res.data.images) ? res.data.images : [],
           locations: res.data.locations || { downstairs: "", upstairs: "", store: "", mosta_garage: "" , naxxar_garage: ""  },
@@ -88,6 +90,7 @@ const AdminEditProduct = ({ id, onDone }) => {
               realPrice: v.realPrice?.toString() || "",
               price: v.price?.toString() || "",
               discount: v.discount?.toString() || "",
+              woltId: v.woltId || "",
               stock: v.stock?.toString() || "",
               locations: v.locations || { downstairs: "", upstairs: "", store: "", mosta_garage: "" , naxxar_garage: ""  },
             }))
@@ -157,7 +160,7 @@ const AdminEditProduct = ({ id, onDone }) => {
   const addVariant = () =>
     setVariants([
       ...variants,
-      { color: "", stock: "", locations: { downstairs: "", upstairs: "", store: "", mosta_garage: "" , naxxar_garage: ""  }, realPrice: "", price: "", discount: "" },
+      { color: "", stock: "", locations: { downstairs: "", upstairs: "", store: "", mosta_garage: "" , naxxar_garage: ""  }, realPrice: "", price: "", discount: "", woltId: "" },
     ]);
 
   const removeVariant = (idx) =>
@@ -363,6 +366,14 @@ const AdminEditProduct = ({ id, onDone }) => {
           className="w-full border px-3 py-2"
           disabled={updating}
         />
+        <input
+          name="woltId"
+          value={form.woltId || ""}
+          onChange={handleChange}
+          placeholder="Wolt ID (optional)"
+          className="w-full border px-3 py-2"
+          disabled={updating}
+        />
 
         {variants.length === 0 && (
           <div className="bg-gray-50 p-3 rounded border">
@@ -490,6 +501,15 @@ const AdminEditProduct = ({ id, onDone }) => {
                     handleVariantChange(i, "dimensions", e.target.value)
                   }
                   placeholder="Dimensions"
+                  className="border px-2 py-1 w-full text-sm"
+                  disabled={updating}
+                />
+                <input
+                  value={v.woltId || ""}
+                  onChange={(e) =>
+                    handleVariantChange(i, "woltId", e.target.value)
+                  }
+                  placeholder="Wolt ID"
                   className="border px-2 py-1 w-full text-sm"
                   disabled={updating}
                 />

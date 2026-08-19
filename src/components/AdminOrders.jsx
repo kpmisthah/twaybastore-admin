@@ -278,19 +278,19 @@ const AdminOrders = () => {
               </ul>
 
               {/* Payment */}
-              <div className="mt-2 text-xs">
+              <div className="mt-2 text-xs flex flex-wrap items-center gap-2">
                 {order.paymentMethod === "COD" ? (
-                  <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 border border-blue-300 rounded">
-                    Cash on Delivery
+                  <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 border border-blue-300 rounded font-bold">
+                    {order.deliveryMethod === "Pickup" ? "Pickup from Shop + Cash on Delivery" : "Cash on Delivery"}
                   </span>
                 ) : order.paymentMethod === "PICKUP" ? (
-                  <span className="inline-block px-2 py-1 bg-purple-100 text-purple-700 border border-purple-300 rounded">
-                    Pickup from Shop
+                  <span className="inline-block px-2 py-1 bg-purple-100 text-purple-700 border border-purple-300 rounded font-bold">
+                    Pickup from Shop (Payment on Collection)
                   </span>
                 ) : order.isPaid && order.paymentIntentId ? (
                   <>
-                    <span className="inline-block px-2 py-1 bg-green-100 text-green-700 border border-green-300 rounded mr-2">
-                      Payment completed
+                    <span className="inline-block px-2 py-1 bg-green-100 text-green-700 border border-green-300 rounded font-bold">
+                      {order.deliveryMethod === "Pickup" ? "Pickup from Shop + Paid by Card" : "Payment completed"}
                     </span>
                     <span className="font-semibold">Payment ID:</span>{" "}
                     <a

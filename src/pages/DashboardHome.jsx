@@ -23,7 +23,8 @@ import {
   FiActivity,
   FiHome,
   FiTruck,
-  FiGlobe
+  FiGlobe,
+  FiAward
 } from "react-icons/fi";
 
 import BASE_URL from "../api/configadmin.js";
@@ -47,9 +48,12 @@ const DashboardHome = () => {
     totalWoltRevenue: 0,
     allOrders: [],
     allUsers: [],
+    topWeeklyProducts: [],
+    topMonthlyProducts: [],
   });
   const [loading, setLoading] = useState(true);
   const [historyModal, setHistoryModal] = useState({ isOpen: false, title: "", type: "", data: [] });
+  const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, orderId: null });
 
   const getMaltaDate = (dateObj = new Date()) => {
     const formatter = new Intl.DateTimeFormat("en-GB", {
@@ -115,6 +119,17 @@ const DashboardHome = () => {
       } else if (filterType === "Today_Wolt") {
         data = todayOrders.filter(o => o.channel?.toLowerCase() === "wolt");
       }
+    } else if (filterType === "TopProducts") {
+      setHistoryModal({
+        isOpen: true,
+        title: label,
+        type: filterType,
+        data: {
+          weekly: stats.topWeeklyProducts,
+          monthly: stats.topMonthlyProducts,
+        }
+      });
+      return;
     } else {
       // Default fallback
       data = stats.allOrders;
@@ -130,12 +145,11 @@ const DashboardHome = () => {
     setHistoryModal({ isOpen: true, title: label, type: filterType, data: sortedData });
   };
 
-  useEffect(() => {
-    async function fetchDashboardData() {
-      setLoading(true);
-      try {
-        const token = localStorage.getItem("token");
-        const headers = { Authorization: `Bearer ${token}` };
+  const fetchDashboardData = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem("token");
+      const headers = { Authorization: `Bearer ${token}` };
 
         const [ordersRes, usersRes, productsRes, revenueRes] = await Promise.all([
           axios.get(`${BASE_URL}/orders/admin/orders`, { headers }),
@@ -228,6 +242,43 @@ const DashboardHome = () => {
           };
         }
 
+        // Calculate Top Products
+        const now = new Date();
+        const startOfWeek = new Date(now);
+        startOfWeek.setDate(now.getDate() - now.getDay());
+        startOfWeek.setHours(0,0,0,0);
+        
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        startOfMonth.setHours(0,0,0,0);
+
+        const weeklyProductsMap = {};
+        const monthlyProductsMap = {};
+
+        orders.forEach(order => {
+          if (!order.createdAt || order.status === "Cancelled") return;
+          const orderDate = new Date(order.createdAt);
+          const isThisWeek = orderDate >= startOfWeek;
+          const isThisMonth = orderDate >= startOfMonth;
+
+          if (order.items && Array.isArray(order.items)) {
+            order.items.forEach(item => {
+              if (!item.name) return;
+              const key = `${item.product}_${item.color}_${item.dimensions}`;
+              if (isThisWeek) {
+                if (!weeklyProductsMap[key]) weeklyProductsMap[key] = { ...item, totalQty: 0 };
+                weeklyProductsMap[key].totalQty += item.qty;
+              }
+              if (isThisMonth) {
+                if (!monthlyProductsMap[key]) monthlyProductsMap[key] = { ...item, totalQty: 0 };
+                monthlyProductsMap[key].totalQty += item.qty;
+              }
+            });
+          }
+        });
+
+        const topWeeklyProducts = Object.values(weeklyProductsMap).sort((a,b) => b.totalQty - a.totalQty).slice(0, 10);
+        const topMonthlyProducts = Object.values(monthlyProductsMap).sort((a,b) => b.totalQty - a.totalQty).slice(0, 10);
+
         setStats({
           totalOrders: orders.length,
           totalUsers: users.length,
@@ -243,15 +294,51 @@ const DashboardHome = () => {
           totalWoltRevenue,
           allOrders: orders,
           allUsers: users,
+          topWeeklyProducts,
+          topMonthlyProducts,
         });
-      } catch (e) {
-        console.error("Dashboard data fetch error:", e);
-      } finally {
-        setLoading(false);
-      }
+    } catch (e) {
+      console.error("Dashboard data fetch error:", e);
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
     fetchDashboardData();
   }, []);
+
+  const requestDelete = (e, orderId) => {
+    e.stopPropagation();
+    setDeleteConfirm({ isOpen: true, orderId });
+  };
+
+  const confirmDeleteOrder = async () => {
+    const orderId = deleteConfirm.orderId;
+    if (!orderId) return;
+    
+    setDeleteConfirm({ isOpen: false, orderId: null });
+    
+    try {
+      const token = localStorage.getItem("token");
+      await axios.delete(`${BASE_URL}/orders/admin/${orderId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      // Update local state by refetching
+      await fetchDashboardData();
+      
+      // Remove from modal data instantly
+      setHistoryModal(prev => ({
+        ...prev,
+        data: Array.isArray(prev.data) ? prev.data.filter(item => item._id !== orderId) : prev.data
+      }));
+      
+    } catch (err) {
+      console.error("Delete order error:", err);
+      alert("Failed to delete order");
+    }
+  };
 
   const kpis = [
     {
@@ -310,6 +397,14 @@ const DashboardHome = () => {
       trend: "Delivery",
       filterType: "Wolt"
     },
+    {
+      label: "Top Products",
+      value: stats.topMonthlyProducts.length > 0 ? (stats.topMonthlyProducts[0].name.length > 15 ? stats.topMonthlyProducts[0].name.slice(0, 15) + "..." : stats.topMonthlyProducts[0].name) : "No Sales Yet",
+      icon: <FiAward className="w-6 h-6" />,
+      color: "bg-pink-500",
+      trend: "Weekly & Monthly",
+      filterType: "TopProducts"
+    }
   ];
 
   const multiChannelKpis = [
@@ -655,11 +750,97 @@ const DashboardHome = () => {
             <span className="font-extrabold text-gray-900 tracking-tight">{historyModal.title} History</span>
           </div>
         }
-        maxWidth="max-w-5xl"
+        maxWidth="max-w-6xl"
       >
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden mb-2">
-          <div className="overflow-x-auto max-h-[65vh] custom-scrollbar">
-            {historyModal.data.length > 0 ? (
+          <div className="overflow-x-auto max-h-[65vh] custom-scrollbar p-4">
+            {historyModal.type === "TopProducts" ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                  <h4 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">This Week's Top Sellers</h4>
+                  {historyModal.data.weekly.length > 0 ? (
+                    <table className="w-full text-sm text-left">
+                      <thead className="bg-gray-50/95 text-gray-500 uppercase text-[10px]">
+                        <tr>
+                          <th className="px-4 py-2 font-bold tracking-wider">Product</th>
+                          <th className="px-4 py-2 font-bold tracking-wider">Variant</th>
+                          <th className="px-4 py-2 font-bold tracking-wider text-right">Sold</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {historyModal.data.weekly.map((item, idx) => (
+                          <tr key={idx} className="hover:bg-blue-50/30 transition-colors group">
+                            <td className="px-4 py-3 flex items-center gap-3">
+                              {item.image ? (
+                                <img src={item.image} alt={item.name} className="w-10 h-10 rounded-md object-cover border border-gray-200" />
+                              ) : (
+                                <div className="w-10 h-10 rounded-md bg-gray-100 flex items-center justify-center border border-gray-200"><FiBox className="text-gray-400" /></div>
+                              )}
+                              <span className="font-medium text-gray-900 truncate max-w-[150px]" title={item.name}>{item.name}</span>
+                            </td>
+                            <td className="px-4 py-3 text-gray-600 text-xs">
+                              {item.color || item.dimensions ? (
+                                <div className="flex flex-col gap-0.5">
+                                  {item.color && <span><span className="text-gray-400">Color:</span> {item.color}</span>}
+                                  {item.dimensions && <span><span className="text-gray-400">Size:</span> {item.dimensions}</span>}
+                                </div>
+                              ) : (
+                                <span className="text-gray-400 italic">Default</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 font-extrabold text-blue-600 text-right">{item.totalQty}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <div className="py-8 text-center text-gray-500">No sales this week.</div>
+                  )}
+                </div>
+                
+                <div>
+                  <h4 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">This Month's Top Sellers</h4>
+                  {historyModal.data.monthly.length > 0 ? (
+                    <table className="w-full text-sm text-left">
+                      <thead className="bg-gray-50/95 text-gray-500 uppercase text-[10px]">
+                        <tr>
+                          <th className="px-4 py-2 font-bold tracking-wider">Product</th>
+                          <th className="px-4 py-2 font-bold tracking-wider">Variant</th>
+                          <th className="px-4 py-2 font-bold tracking-wider text-right">Sold</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {historyModal.data.monthly.map((item, idx) => (
+                          <tr key={idx} className="hover:bg-blue-50/30 transition-colors group">
+                            <td className="px-4 py-3 flex items-center gap-3">
+                              {item.image ? (
+                                <img src={item.image} alt={item.name} className="w-10 h-10 rounded-md object-cover border border-gray-200" />
+                              ) : (
+                                <div className="w-10 h-10 rounded-md bg-gray-100 flex items-center justify-center border border-gray-200"><FiBox className="text-gray-400" /></div>
+                              )}
+                              <span className="font-medium text-gray-900 truncate max-w-[150px]" title={item.name}>{item.name}</span>
+                            </td>
+                            <td className="px-4 py-3 text-gray-600 text-xs">
+                              {item.color || item.dimensions ? (
+                                <div className="flex flex-col gap-0.5">
+                                  {item.color && <span><span className="text-gray-400">Color:</span> {item.color}</span>}
+                                  {item.dimensions && <span><span className="text-gray-400">Size:</span> {item.dimensions}</span>}
+                                </div>
+                              ) : (
+                                <span className="text-gray-400 italic">Default</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 font-extrabold text-blue-600 text-right">{item.totalQty}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <div className="py-8 text-center text-gray-500">No sales this month.</div>
+                  )}
+                </div>
+              </div>
+            ) : historyModal.data.length > 0 ? (
               <table className="w-full text-sm text-left">
                 <thead className="bg-gray-50/95 backdrop-blur-sm text-gray-500 uppercase text-xs sticky top-0 z-10 shadow-sm">
                   <tr>
@@ -675,10 +856,14 @@ const DashboardHome = () => {
                       <>
                         <th className="px-6 py-4 font-bold tracking-wider">Order ID</th>
                         <th className="px-6 py-4 font-bold tracking-wider">Customer</th>
+                        <th className="px-6 py-4 font-bold tracking-wider">Products</th>
                         <th className="px-6 py-4 font-bold tracking-wider">Channel</th>
                         <th className="px-6 py-4 font-bold tracking-wider">Total</th>
                         <th className="px-6 py-4 font-bold tracking-wider">Status</th>
                         <th className="px-6 py-4 font-bold tracking-wider">Date</th>
+                        {historyModal.title !== "Total Orders" && (
+                          <th className="px-6 py-4 font-bold tracking-wider text-right">Actions</th>
+                        )}
                       </>
                     )}
                   </tr>
@@ -704,6 +889,22 @@ const DashboardHome = () => {
                         <>
                           <td className="px-6 py-4 font-semibold text-blue-600 group-hover:text-blue-700 transition-colors">#{item._id?.slice(-6)}</td>
                           <td className="px-6 py-4 font-medium text-gray-900">{item.shipping?.name || "Guest"}</td>
+                          <td className="px-6 py-4 text-gray-600 text-xs max-w-[200px]">
+                            {item.items && item.items.length > 0 ? (
+                              <div className="flex flex-col gap-1">
+                                {item.items.slice(0, 3).map((p, idx) => (
+                                  <span key={idx} className="truncate" title={p.name}>
+                                    <span className="font-bold text-gray-900">{p.qty}x</span> {p.name}
+                                  </span>
+                                ))}
+                                {item.items.length > 3 && (
+                                  <span className="text-gray-400 italic">+{item.items.length - 3} more</span>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-gray-400 italic">N/A</span>
+                            )}
+                          </td>
                           <td className="px-6 py-4">
                             <span className="flex items-center gap-1.5 text-gray-600 font-medium capitalize">
                               {item.channel === 'shop' ? <FiHome className="w-4 h-4 text-amber-500" /> :
@@ -726,6 +927,16 @@ const DashboardHome = () => {
                           <td className="px-6 py-4 text-gray-500 text-xs font-medium">
                             {item.createdAt ? new Date(item.createdAt).toLocaleDateString("en-US", { year: 'numeric', month: 'short', day: 'numeric' }) : "N/A"}
                           </td>
+                          {historyModal.title !== "Total Orders" && (
+                            <td className="px-6 py-4 text-right">
+                              <button 
+                                onClick={(e) => requestDelete(e, item._id)}
+                                className="text-red-500 hover:text-white hover:bg-red-500 font-bold text-xs bg-red-50 px-3 py-1 rounded-full border border-red-100 transition-colors"
+                              >
+                                Remove
+                              </button>
+                            </td>
+                          )}
                         </>
                       )}
                     </tr>
@@ -741,6 +952,41 @@ const DashboardHome = () => {
                 <p className="text-gray-500 text-sm">We couldn't find any historical records for this category.</p>
               </div>
             )}
+          </div>
+        </div>
+      </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={deleteConfirm.isOpen}
+        onClose={() => setDeleteConfirm({ isOpen: false, orderId: null })}
+        title={
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-red-50 text-red-600 rounded-lg">
+              <FiActivity className="w-5 h-5" />
+            </div>
+            <span className="font-extrabold text-gray-900 tracking-tight">Confirm Deletion</span>
+          </div>
+        }
+        maxWidth="max-w-md"
+      >
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden mb-2 p-6">
+          <p className="text-gray-600 mb-8 font-medium">
+            Are you sure you want to permanently delete this order? This action will also automatically remove it from all revenue and top-seller calculations.
+          </p>
+          <div className="flex justify-end gap-3">
+            <button
+              onClick={() => setDeleteConfirm({ isOpen: false, orderId: null })}
+              className="px-5 py-2.5 text-sm font-bold text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={confirmDeleteOrder}
+              className="px-5 py-2.5 text-sm font-bold text-white bg-red-500 rounded-xl hover:bg-red-600 transition-colors shadow-sm shadow-red-200"
+            >
+              Confirm Remove
+            </button>
           </div>
         </div>
       </Modal>

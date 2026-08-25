@@ -399,7 +399,7 @@ const DashboardHome = () => {
     },
     {
       label: "Top Products",
-      value: stats.topMonthlyProducts.length > 0 ? (stats.topMonthlyProducts[0].name.length > 15 ? stats.topMonthlyProducts[0].name.slice(0, 15) + "..." : stats.topMonthlyProducts[0].name) : "No Sales Yet",
+      value: stats.topMonthlyProducts.length > 0 ? stats.topMonthlyProducts[0].name : "No Sales Yet",
       icon: <FiAward className="w-6 h-6" />,
       color: "bg-pink-500",
       trend: "Weekly & Monthly",
@@ -478,7 +478,7 @@ const DashboardHome = () => {
             </div>
             <div>
               <p className="text-sm font-medium text-gray-500 mb-1">{kpi.label}</p>
-              <h3 className="text-2xl font-bold text-gray-900">{kpi.value}</h3>
+              <h3 className="text-2xl font-bold text-gray-900 truncate" title={typeof kpi.value === 'string' ? kpi.value : ''}>{kpi.value}</h3>
             </div>
             {/* Subtle background flair */}
             <div className={`absolute -right-4 -bottom-4 w-24 h-24 rounded-full opacity-[0.03] group-hover:scale-110 transition-transform ${kpi.color}`}></div>
@@ -893,7 +893,7 @@ const DashboardHome = () => {
                             {item.items && item.items.length > 0 ? (
                               <div className="flex flex-col gap-1">
                                 {item.items.slice(0, 3).map((p, idx) => (
-                                  <span key={idx} className="truncate" title={p.name}>
+                                  <span key={idx} className="line-clamp-2" title={p.name}>
                                     <span className="font-bold text-gray-900">{p.qty}x</span> {p.name}
                                   </span>
                                 ))}

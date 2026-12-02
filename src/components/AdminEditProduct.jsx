@@ -47,6 +47,7 @@ const AdminEditProduct = ({ id, onDone }) => {
     isDiscounted: false,
     limitedTimeDeal: false,
     weeklyDeal: false,
+    christmasOffer: false,
     blackFridayOffer: false, // 🖤 Added
     weight: "",
     dimensions: "",
@@ -79,6 +80,7 @@ const AdminEditProduct = ({ id, onDone }) => {
           price: res.data.price?.toString() || "",
           discount: res.data.discount?.toString() || "",
           woltId: res.data.woltId || "",
+          christmasOffer: res.data.christmasOffer || false,
           blackFridayOffer: res.data.blackFridayOffer || false, // 🖤 Added
           images: Array.isArray(res.data.images) ? res.data.images : [],
           locations: res.data.locations || { downstairs: "", upstairs: "", store: "", mosta_garage: "" , naxxar_garage: ""  },
@@ -665,6 +667,18 @@ const AdminEditProduct = ({ id, onDone }) => {
               disabled={updating}
             />
             <span>Show in Black Friday Page</span>
+          </label>
+
+          <label className="flex items-center space-x-2">
+            <input
+              type="checkbox"
+              name="christmasOffer"
+              checked={form.christmasOffer}
+              onChange={handleChange}
+              className="accent-red-600"
+              disabled={updating}
+            />
+            <span>Show in Christmas Page</span>
           </label>
         </div>
 

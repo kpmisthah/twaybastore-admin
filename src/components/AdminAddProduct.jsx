@@ -37,6 +37,7 @@ const AdminAddProduct = ({ onDone }) => {
 
     // 🖤 NEW FIELD: for Black Friday offer checkbox
     blackFridayOffer: false,
+    christmasOffer: false,
 
     weight: "",
     dimensions: "",
@@ -557,6 +558,17 @@ const AdminAddProduct = ({ onDone }) => {
               className="accent-yellow-400"
             />
             <span>Show in Black Friday Page</span>
+          </label>
+
+          <label className="flex items-center space-x-2">
+            <input
+              type="checkbox"
+              name="christmasOffer"
+              checked={form.christmasOffer}
+              onChange={handleChange}
+              className="accent-red-600"
+            />
+            <span>Show in Christmas Page</span>
           </label>
         </div>
 

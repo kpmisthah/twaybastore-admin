@@ -7,6 +7,7 @@ const links = [
   { to: "/admin/products/add", label: "Add Product" },
   { to: "/admin/orders", label: "Orders" },
   { to: "/admin/pre-orders", label: "Pre-Orders" },
+  { to: "/admin/payments", label: "Payments" },
   { to: "/admin/abandoned-checkouts", label: "Abandoned Checkouts" },
   { to: "/admin/banners", label: "Hero Banners" },
   { to: "/supportchat", label: "Support Chat" },

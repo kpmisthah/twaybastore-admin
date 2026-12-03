@@ -21,6 +21,7 @@ import UsersList from "./pages/UsersList";
 import ProductClicksAnalytics from "./pages/ProductClicksAnalytics";
 import CategoryClickAnalytics from "./pages/CategoryClickAnalytics";
 import AdminPayments from "./pages/AdminPayments";
+import CustomerPayments from "./pages/CustomerPayments";
 import AdminRefundLogs from "./components/AdminRefundLogs.jsx";
 import AdminVoiceSearches from "./components/AdminVoiceSearches.jsx";
 
@@ -184,6 +185,15 @@ const App = () => (
           element={
             <AdminShell>
               <PreOrders />
+            </AdminShell>
+          }
+        />
+
+        <Route
+          path="/admin/payments"
+          element={
+            <AdminShell>
+              <CustomerPayments />
             </AdminShell>
           }
         />
